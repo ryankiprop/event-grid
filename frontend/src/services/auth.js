@@ -13,14 +13,9 @@ export const registerRequest = async (data) => {
   return res.data
 }
 
-export const registerOrganizerRequest = async (data) => {
-  const res = await api.post('/auth/register-organizer', data)
-  return res.data
-}
-
 export const updateProfile = async (data) => {
   const res = await api.put('/auth/me', data)
-  return res.data.user
+  return res.data.user || res.data
 }
 
 export const loginRequest = async (data) => {

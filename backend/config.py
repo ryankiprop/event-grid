@@ -1,5 +1,4 @@
 import os
-from urllib.parse import parse_qs, urlparse
 
 from dotenv import load_dotenv
 
@@ -8,14 +7,17 @@ load_dotenv()
 
 class Config:
     # Security
-    SECRET_KEY = os.environ.get("SECRET_KEY") or "dev-secret-key"
+    SECRET_KEY = os.environ.get("SECRET_KEY") or "dev-secret-key-change-me"
 
-    # Database configuration for Neon PostgreSQL
-    SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL") or "postgresql://neondb_owner:npg_oVhL5pN9BblI@ep-withered-resonance-adm7679h-pooler.c-2.us-east-1.aws.neon.tech/neondb?sslmode=require"
+    # Database — DATABASE_URL is required (no production credentials as fallback)
+    _database_url = os.environ.get("DATABASE_URL")
+    if not _database_url:
+        raise ValueError("DATABASE_URL environment variable is required")
+    SQLALCHEMY_DATABASE_URI = _database_url
 
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
-    # Configure PostgreSQL-specific settings for Neon
+    # Configure PostgreSQL-specific settings
     SQLALCHEMY_ENGINE_OPTIONS = {
         "pool_pre_ping": True,
         "pool_recycle": 300,
@@ -23,15 +25,15 @@ class Config:
         "max_overflow": 10,
         "connect_args": {
             "connect_timeout": 5,
-            "sslmode": "require",
+            "sslmode": "require" if "sslmode=" in (_database_url or "") or "neon.tech" in (_database_url or "") else "prefer",
             "keepalives": 1,
             "keepalives_idle": 30,
             "keepalives_interval": 10,
             "keepalives_count": 5,
         },
-        "future": True,  # Use SQLAlchemy 2.0 style
-        "echo": False,  # Set to True for SQL debugging
-        "poolclass": None,  # Let SQLAlchemy choose the best pool
+        "future": True,
+        "echo": False,
+        "poolclass": None,
     }
 
     # JWT Configuration

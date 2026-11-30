@@ -6,6 +6,7 @@ import Register from './pages/auth/Register'
 import Events from './pages/public/Events'
 import EventDetails from './pages/public/EventDetails'
 import Navbar from './components/ui/Navbar'
+import LoadingSpinner from './components/ui/LoadingSpinner'
 import Dashboard from './pages/dashboard/Dashboard'
 import UserDashboard from './components/dashboard/UserDashboard'
 import MyEvents from './pages/dashboard/MyEvents'
@@ -15,14 +16,16 @@ import EditEvent from './pages/dashboard/EditEvent'
 import EventOrders from './pages/dashboard/EventOrders'
 import CreateEvent from './pages/public/CreateEvent'
 import Home from './pages/public/Home'
-import RegisterOrganizer from './pages/auth/RegisterOrganizer'
 import Checkin from './pages/dashboard/Checkin'
 import OrderConfirmation from './pages/public/OrderConfirmation'
 import Profile from './pages/dashboard/Profile'
 
-function PrivateRoute ({ children }) {
-  const { user } = useAuth()
-  return user ? children : <Navigate to='/login' replace />
+function PrivateRoute ({ children, roles }) {
+  const { user, authReady } = useAuth()
+  if (!authReady) return <LoadingSpinner />
+  if (!user) return <Navigate to='/login' replace />
+  if (roles && !roles.includes(user.role)) return <Navigate to='/dashboard' replace />
+  return children
 }
 
 function RoleDashboard () {
@@ -43,17 +46,16 @@ export default function App () {
             <Routes>
               <Route path='/login' element={<Login />} />
               <Route path='/register' element={<Register />} />
-              <Route path='/register-organizer' element={<RegisterOrganizer />} />
               <Route path='/events' element={<Events />} />
               <Route path='/events/:id' element={<EventDetails />} />
-              <Route path='/create-event' element={<CreateEvent />} />
+              <Route path='/create-event' element={<PrivateRoute roles={['organizer', 'admin']}><CreateEvent /></PrivateRoute>} />
               <Route path='/dashboard' element={<PrivateRoute><RoleDashboard /></PrivateRoute>} />
-              <Route path='/dashboard/my-events' element={<PrivateRoute><MyEvents /></PrivateRoute>} />
+              <Route path='/dashboard/my-events' element={<PrivateRoute roles={['organizer', 'admin']}><MyEvents /></PrivateRoute>} />
               <Route path='/dashboard/my-tickets' element={<PrivateRoute><MyTickets /></PrivateRoute>} />
-              <Route path='/dashboard/manage-users' element={<PrivateRoute><ManageUsers /></PrivateRoute>} />
-              <Route path='/dashboard/events/:id/edit' element={<PrivateRoute><EditEvent /></PrivateRoute>} />
-              <Route path='/dashboard/events/:id/orders' element={<PrivateRoute><EventOrders /></PrivateRoute>} />
-              <Route path='/dashboard/events/:id/checkin' element={<PrivateRoute><Checkin /></PrivateRoute>} />
+              <Route path='/dashboard/manage-users' element={<PrivateRoute roles={['admin']}><ManageUsers /></PrivateRoute>} />
+              <Route path='/dashboard/events/:id/edit' element={<PrivateRoute roles={['organizer', 'admin']}><EditEvent /></PrivateRoute>} />
+              <Route path='/dashboard/events/:id/orders' element={<PrivateRoute roles={['organizer', 'admin']}><EventOrders /></PrivateRoute>} />
+              <Route path='/dashboard/events/:id/checkin' element={<PrivateRoute roles={['organizer', 'admin']}><Checkin /></PrivateRoute>} />
               <Route path='/dashboard/profile' element={<PrivateRoute><Profile /></PrivateRoute>} />
               <Route path='/orders/:id/confirmation' element={<PrivateRoute><OrderConfirmation /></PrivateRoute>} />
               <Route path='/' element={<Home />} />

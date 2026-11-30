@@ -2,11 +2,10 @@
 import sys
 from datetime import datetime, timedelta
 
-from werkzeug.security import generate_password_hash
-
 from app import create_app
 from app.extensions import db
 from app.models import Event, Order, Payment, TicketType, User
+from app.utils.auth import hash_password
 
 def seed_data():
     app = create_app()
@@ -18,14 +17,14 @@ def seed_data():
             users = [
                 User(
                     email="admin@eventgrid.com",
-                    password_hash=generate_password_hash("Admin@123"),
+                    password_hash=hash_password("Admin@123"),
                     first_name="Admin",
                     last_name="User",
                     role="admin"
                 ),
                 User(
                     email="user1@eventgrid.com",
-                    password_hash=generate_password_hash("User1@123"),
+                    password_hash=hash_password("User1@123"),
                     first_name="John",
                     last_name="Doe"
                 )

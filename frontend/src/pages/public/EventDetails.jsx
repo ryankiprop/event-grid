@@ -43,8 +43,9 @@ export default function EventDetails () {
   if (!event) return <div className='max-w-4xl mx-auto p-4'>Event not found</div>
 
   const totalCents = (cartItems || []).reduce((sum, it) => {
-    const tt = ticketTypes?.find(t => t.id === it.ticket_type_id)
-    return sum + ((tt?.price || 0) * (it.quantity || 0))
+    const tt = ticketTypes?.find(t => String(t.id) === String(it.ticket_type_id))
+    const unit = it.price ?? tt?.price ?? 0
+    return sum + (unit * (it.quantity || 0))
   }, 0)
 
   
@@ -65,6 +66,7 @@ export default function EventDetails () {
     setStatus(null);
 
     try {
+<<<<<<< HEAD
       // Prepare the order data
       const orderData = {
         event_id: event.id,
@@ -92,6 +94,15 @@ export default function EventDetails () {
                          error?.message || 
                          'Failed to process your request. Please try again.';
       setStatus({ err: errorMessage });
+=======
+      const res = await createOrder({ event_id: event.id, items: cartItems })
+      const orderId = res?.order?.id || res?.order_id
+      if (!orderId) throw new Error('Order created but no order id returned')
+      setCartItems([])
+      navigate(`/orders/${orderId}/confirmation`)
+    } catch (e) {
+      setStatus({ err: e?.response?.data?.message || e.message || 'Checkout failed' })
+>>>>>>> 9675074a (refinements)
     } finally {
       setSubmitting(false);
     }
@@ -124,6 +135,7 @@ export default function EventDetails () {
                     <span className='text-xl font-bold text-primary-600'>KES {totalCents / 100}</span>
                   </div>
 
+<<<<<<< HEAD
                   {/* Free Checkout Button */}
                   <button 
                     onClick={onPurchase} 
@@ -133,6 +145,39 @@ export default function EventDetails () {
                     {submitting ? 'Processing...' : 'Get Tickets'}
                   </button>
                   
+=======
+                  {totalCents === 0 ? (
+                    <button 
+                      onClick={onPurchase} 
+                      disabled={submitting || mpesaPending}
+                      className={`w-full py-3 px-4 rounded-md font-medium text-white transition-colors bg-primary-600 hover:bg-primary-700 ${(submitting || mpesaPending) ? 'opacity-75 cursor-not-allowed' : ''}`}
+                    >
+                      {submitting ? 'Processing...' : 'Get Free Ticket'}
+                    </button>
+                  ) : (
+                    <div className='space-y-3'>
+                      <div className='flex items-center gap-2'>
+                        <input
+                          type='tel'
+                          className='flex-1 border rounded-md px-3 py-2 focus:ring-2 focus:ring-primary-500 focus:border-transparent'
+                          placeholder='2547XXXXXXXX'
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                        />
+                        <button 
+                          onClick={onPayMpesa} 
+                          disabled={mpesaPending || !phone}
+                          className={`px-6 py-2 rounded-md font-medium text-white ${mpesaPending ? 'bg-blue-400' : 'bg-blue-600 hover:bg-blue-700'} transition-colors ${!phone ? 'opacity-50 cursor-not-allowed' : ''}`}
+                        >
+                          {mpesaPending ? 'Processing...' : `Pay KES ${totalCents / 100}`}
+                        </button>
+                      </div>
+                      <p className='text-xs text-gray-500'>
+                        Enter your M-Pesa registered phone number (e.g., 254712345678)
+                      </p>
+                    </div>
+                  )}
+>>>>>>> 9675074a (refinements)
                 </div>
               )}
               

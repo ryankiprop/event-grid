@@ -74,7 +74,7 @@ export default function EventOrders () {
           </div>
           <div className='bg-white border rounded p-3'>
             <div className='text-sm text-gray-600'>Revenue</div>
-            <div className='text-xl font-semibold'>${(stats.revenue_cents || 0) / 100}</div>
+            <div className='text-xl font-semibold'>KES {(stats.revenue_cents || 0) / 100}</div>
           </div>
         </div>
       )}
@@ -99,7 +99,7 @@ export default function EventOrders () {
                   <td className='px-3 py-2 text-sm'>{o.created_at}</td>
                   <td className='px-3 py-2 text-sm'>{o.user_id}</td>
                   <td className='px-3 py-2 text-sm'>{(o.items || []).map(it => `${it.quantity} x ${it.ticket_type_id}`).join(', ')}</td>
-                  <td className='px-3 py-2 text-sm'>${(o.total_amount || 0) / 100}</td>
+                  <td className='px-3 py-2 text-sm'>KES {(o.total_amount || 0) / 100}</td>
                 </tr>
               ))}
               {orders.length === 0 && (

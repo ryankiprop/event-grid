@@ -33,6 +33,6 @@ export const getOrder = async (id) => {
 }
 
 export const getEventOrders = async (eventId) => {
-  const res = await api.get(`/events/${eventId}/orders`)
+  const res = await api.get(`/orders/event/${eventId}`)
   return res.data
 }

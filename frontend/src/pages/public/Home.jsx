@@ -2,15 +2,18 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { fetchEvents } from '../../services/events'
 import EventCard from '../../components/events/EventCard'
+import { useAuth } from '../../context/AuthContext'
 
 export default function Home () {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const [featured, setFeatured] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [q, setQ] = useState('')
   const [loc, setLoc] = useState('')
   const [date, setDate] = useState('')
+  const canCreate = user && (user.role === 'organizer' || user.role === 'admin')
 
   useEffect(() => {
     let mounted = true
@@ -51,7 +54,9 @@ export default function Home () {
           </form>
           <div className='mt-6 flex items-center gap-3'>
             <Link to='/events' className='bg-white text-gray-900 rounded px-4 py-2'>Browse Events</Link>
-            <Link to='/create-event' className='bg-primary-600 text-white rounded px-4 py-2'>Create Event</Link>
+            {canCreate && (
+              <Link to='/create-event' className='bg-primary-600 text-white rounded px-4 py-2'>Create Event</Link>
+            )}
           </div>
         </div>
       </section>

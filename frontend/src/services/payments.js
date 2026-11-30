@@ -53,6 +53,16 @@ export const initiateMpesa = async (payload) => {
 }
 
 export const getPayment = async (paymentId) => {
-  const res = await api.get(`/payments/${paymentId}`)
-  return res.data
+  const res = await api.get(`/payments/${paymentId}/status`)
+  // Normalize to { payment: { id, status, ... } } for EventDetails polling
+  const data = res.data
+  if (data?.payment) return data
+  return {
+    payment: {
+      id: data.payment_id || paymentId,
+      status: data.status,
+      amount: data.amount,
+      provider: data.provider,
+    },
+  }
 }

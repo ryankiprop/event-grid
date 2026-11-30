@@ -7,7 +7,7 @@ import {
   useState
 } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { loginRequest, registerRequest, registerOrganizerRequest, setAuthToken } from '../services/auth'
+import { loginRequest, registerRequest, setAuthToken } from '../services/auth'
 
 const AuthContext = createContext()
 
@@ -20,10 +20,10 @@ export const useAuth = () => {
 export function AuthProvider ({ children }) {
   const [user, setUser] = useState(null)
   const [token, setToken] = useState(null)
+  const [authReady, setAuthReady] = useState(false)
   const navigate = useNavigate()
 
   useEffect(() => {
-    // Restore persisted auth on refresh
     try {
       const t = localStorage.getItem('token')
       const u = localStorage.getItem('user')
@@ -34,35 +34,21 @@ export function AuthProvider ({ children }) {
       if (u) {
         setUser(JSON.parse(u))
       }
-    } catch {}
+    } catch {
+      localStorage.removeItem('token')
+      localStorage.removeItem('user')
+    } finally {
+      setAuthReady(true)
+    }
   }, [])
 
   const login = async (values) => {
-    try {
-      console.log('Starting login with values:', values);
-      const res = await loginRequest(values);
-      console.log('Login successful, response:', res);
-      
-      if (!res.token || !res.user) {
-        throw new Error('Invalid response from server: missing token or user data');
-      }
-      
-      setToken(res.token);
-      setUser(res.user);
-      localStorage.setItem('token', res.token);
-      localStorage.setItem('user', JSON.stringify(res.user));
-      setAuthToken(res.token);
-      console.log('Auth state updated, navigating to home...');
-      navigate('/');
-    } catch (error) {
-      console.error('Login failed:', error);
-      // Rethrow to be handled by the form
-      throw error;
-    }
-  }
+    const res = await loginRequest(values)
 
-  const register = async (values) => {
-    const res = await registerRequest(values)
+    if (!res.token || !res.user) {
+      throw new Error('Invalid response from server: missing token or user data')
+    }
+
     setToken(res.token)
     setUser(res.user)
     localStorage.setItem('token', res.token)
@@ -71,6 +57,7 @@ export function AuthProvider ({ children }) {
     navigate('/')
   }
 
+<<<<<<< HEAD
   const registerOrganizer = async (values, { setSubmitting, setFieldError }) => {
     try {
       const res = await registerOrganizerRequest(values)
@@ -98,6 +85,19 @@ export function AuthProvider ({ children }) {
     } finally {
       setSubmitting(false)
     }
+=======
+  const register = async (values) => {
+    const res = await registerRequest(values)
+    if (!res.token || !res.user) {
+      throw new Error('Invalid response from server: missing token or user data')
+    }
+    setToken(res.token)
+    setUser(res.user)
+    localStorage.setItem('token', res.token)
+    localStorage.setItem('user', JSON.stringify(res.user))
+    setAuthToken(res.token)
+    navigate('/')
+>>>>>>> 9675074a (refinements)
   }
 
   const logout = () => {
@@ -110,7 +110,7 @@ export function AuthProvider ({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, token, login, register, registerOrganizer, logout }}>
+    <AuthContext.Provider value={{ user, token, authReady, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   )
