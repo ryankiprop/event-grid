@@ -4,7 +4,6 @@ import { fetchEvent } from '../../services/events'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
 import TicketSelector from '../../components/events/TicketSelector'
 import { createOrder } from '../../services/orders'
-import { initiateMpesa, getPayment } from '../../services/payments'
 import { useAuth } from '../../context/AuthContext'
 import TicketManager from '../../components/events/TicketManager'
 
@@ -20,7 +19,7 @@ export default function EventDetails () {
   const [submitting, setSubmitting] = useState(false)
   const [ticketTypes, setTicketTypes] = useState([])
   const [phone, setPhone] = useState('')
-  const [mpesaPending, setMpesaPending] = useState(false)
+  
 
   useEffect(() => {
     let mounted = true
@@ -48,71 +47,53 @@ export default function EventDetails () {
     return sum + ((tt?.price || 0) * (it.quantity || 0))
   }, 0)
 
-  const onPayMpesa = async () => {
-    if (!user) {
-      setStatus({ err: 'Please login to purchase tickets.' })
-      return
-    }
-    if (!cartItems.length) {
-      setStatus({ err: 'Select at least one ticket.' })
-      return
-    }
-    if (!/^2547\d{8}$/.test(phone.trim())) {
-      setStatus({ err: 'Enter phone in format 2547XXXXXXXX' })
-      return
-    }
-    setStatus(null)
-    setMpesaPending(true)
-    try {
-      const res = await initiateMpesa({ event_id: event.id, phone: phone.trim(), items: cartItems })
-      const pid = res?.payment?.id
-      const oid = res?.order?.id
-      setMpesaPaymentId(pid)
-      // poll status until success/failed or timeout ~2 minutes
-      const started = Date.now()
-      const poll = async () => {
-        try {
-          const st = await getPayment(pid)
-          const statusVal = st?.payment?.status
-          if (statusVal === 'success') {
-            setMpesaPending(false)
-            navigate(`/orders/${oid}/confirmation`)
-            return
-          }
-          if (statusVal === 'failed' || Date.now() - started > 120000) {
-            setMpesaPending(false)
-            setStatus({ err: 'Payment not completed. You can try again.' })
-            return
-          }
-        } catch {}
-        setTimeout(poll, 3000)
-      }
-      poll()
-    } catch (e) {
-      setMpesaPending(false)
-      setStatus({ err: e?.response?.data?.message || 'Failed to initiate M-Pesa payment' })
-    }
-  }
+  
 
   const onPurchase = async () => {
     if (!user) {
-      setStatus({ err: 'Please login to purchase tickets.' })
-      return
+      setStatus({ err: 'Please login to get tickets.' });
+      navigate('/login', { state: { from: `/events/${id}` } });
+      return;
     }
+    
     if (!cartItems.length) {
-      setStatus({ err: 'Select at least one ticket.' })
-      return
+      setStatus({ err: 'Please select at least one ticket.' });
+      return;
     }
-    setSubmitting(true)
-    setStatus(null)
+
+    setSubmitting(true);
+    setStatus(null);
+
     try {
-      const res = await createOrder({ event_id: event.id, items: cartItems })
-      setCartItems([])
-      navigate(`/orders/${res.order.id}/confirmation`)
-    } catch (e) {
-      setStatus({ err: e?.response?.data?.message || 'Checkout failed' })
+      // Prepare the order data
+      const orderData = {
+        event_id: event.id,
+        items: cartItems.map(item => ({
+          ticket_type_id: item.ticket_type_id || item.id,
+          quantity: parseInt(item.quantity) || 1
+        }))
+      };
+
+      // Create the order
+      const response = await createOrder(orderData);
+      
+      // Clear the cart
+      setCartItems([]);
+      
+      // Navigate to the tickets dashboard or order confirmation
+      if (response && response.id) {
+        navigate(`/dashboard/tickets`);
+      } else {
+        throw new Error('Invalid response from server');
+      }
+    } catch (error) {
+      console.error('Checkout error:', error);
+      const errorMessage = error?.response?.data?.message || 
+                         error?.message || 
+                         'Failed to process your request. Please try again.';
+      setStatus({ err: errorMessage });
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
   }
 
@@ -132,30 +113,31 @@ export default function EventDetails () {
             </div>
             {event.description && <p className='leading-relaxed text-gray-800 whitespace-pre-line mb-6'>{event.description}</p>}
 
-            <div className='border-t pt-4'>
-              <h2 className='text-lg font-semibold mb-2'>Tickets</h2>
+            <div className='border-t pt-6'>
+              <h2 className='text-xl font-semibold mb-4'>Get Your Tickets</h2>
               <TicketSelector eventId={event.id} onChange={(items, tickets) => { setCartItems(items); setTicketTypes(tickets || []) }} />
-              <div className='flex items-center justify-between mt-4'>
-                <div className='text-lg font-medium'>Total KES {totalCents / 100}</div>
-                <div className='flex items-center gap-2'>
-                  {import.meta.env.VITE_ENABLE_FREE_CHECKOUT === 'true' && (
-                    <button onClick={onPurchase} disabled={submitting || mpesaPending} className='bg-gray-200 text-gray-800 px-4 py-2 rounded'>
-                      {submitting ? 'Processing…' : 'Free Checkout (dev)'}
-                    </button>
-                  )}
-                  <input
-                    className='border rounded px-3 py-2 w-56'
-                    placeholder='2547XXXXXXXX'
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                  />
-                  <button onClick={onPayMpesa} disabled={mpesaPending} className='bg-primary-600 text-white px-4 py-2 rounded'>
-                    {mpesaPending ? 'Waiting for M-Pesa…' : 'Pay with M-Pesa'}
+              
+              {cartItems.length > 0 && (
+                <div className='mt-6 space-y-4'>
+                  <div className='flex items-center justify-between border-t border-b border-gray-200 py-4'>
+                    <span className='text-lg font-medium'>Total:</span>
+                    <span className='text-xl font-bold text-primary-600'>KES {totalCents / 100}</span>
+                  </div>
+
+                  {/* Free Checkout Button */}
+                  <button 
+                    onClick={onPurchase} 
+                    disabled={submitting}
+                    className={`w-full py-3 px-4 rounded-md font-medium text-white bg-blue-600 hover:bg-blue-700 transition-colors ${submitting ? 'opacity-75 cursor-not-allowed' : ''}`}
+                  >
+                    {submitting ? 'Processing...' : 'Get Tickets'}
                   </button>
+                  
                 </div>
-              </div>
-              {status?.err && <div className='text-red-600 mt-2'>{status.err}</div>}
-              {status?.ok && <div className='text-green-700 mt-2'>{status.ok}</div>}
+              )}
+              
+              {status?.err && <div className='mt-3 p-3 bg-red-50 text-red-700 rounded-md text-sm'>{status.err}</div>}
+              {status?.ok && <div className='mt-3 p-3 bg-green-50 text-green-700 rounded-md text-sm'>{status.ok}</div>}
             </div>
 
             {(user?.role === 'admin' || (user?.role === 'organizer' && user?.id === event.organizer_id)) && (

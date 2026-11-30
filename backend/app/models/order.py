@@ -18,6 +18,7 @@ class Order(db.Model):
     )
     total_amount = db.Column(db.Integer, nullable=False, default=0)  # in cents
     status = db.Column(db.String(20), nullable=False, default="paid")
+    payment_method = db.Column(db.String(20), nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     user = db.relationship("User", backref=db.backref("orders", lazy=True))
@@ -41,12 +42,23 @@ class OrderItem(db.Model):
     )
     quantity = db.Column(db.Integer, nullable=False, default=1)
     unit_price = db.Column(db.Integer, nullable=False, default=0)  # in cents
-    qr_code = db.Column(db.String(255))
+    qr_code = db.Column(db.Text)
     checked_in = db.Column(db.Boolean, default=False, nullable=False)
     checked_in_at = db.Column(db.DateTime)
     checked_in_by = db.Column(UUID(as_uuid=True), db.ForeignKey("users.id"))
 
+    # String-based relationships to avoid circular imports
     ticket_type = db.relationship(
-        "TicketType", backref=db.backref("order_items", lazy=True)
+        "TicketType",
+        backref=db.backref("order_items", lazy=True)
     )
-    checked_in_by_user = db.relationship("User", foreign_keys=[checked_in_by])
+    tickets = db.relationship(
+        "Ticket",
+        back_populates="order_item",
+        lazy=True,
+        foreign_keys="[Ticket.order_item_id]"
+    )
+    checked_in_by_user = db.relationship(
+        "User",
+        foreign_keys=[checked_in_by]
+    )

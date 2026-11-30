@@ -114,6 +114,33 @@ export default function Checkin () {
     setScanning(false)
   }
 
+  const scanImageFile = async (e) => {
+    try {
+      setError(null)
+      setResult(null)
+      const file = (e.target.files && e.target.files[0]) || null
+      if (!file) return
+      if (!scriptLoaded || !window.Html5Qrcode) {
+        setError('Scanner is still loading. Please wait a moment and try again.')
+        return
+      }
+      if (!html5qrcodeRef.current) html5qrcodeRef.current = new window.Html5Qrcode('qr-region')
+      if (html5qrcodeRef.current.isScanning) {
+        try { await html5qrcodeRef.current.stop() } catch {}
+        setScanning(false)
+      }
+      const decodedText = await html5qrcodeRef.current.scanFile(file, true)
+      setCode(decodedText)
+      setLoading(true)
+      const res = await api.post('/checkin/verify', { event_id: id, code: decodedText })
+      setResult(res.data)
+    } catch (err) {
+      setError(err?.response?.data?.message || err?.message || 'Failed to decode QR from image')
+    } finally {
+      setLoading(false)
+    }
+  }
+
   return (
     <div className='max-w-3xl mx-auto p-4'>
       <div className='mb-4'><Link to='/dashboard/my-events' className='text-primary-600'>← Back to My Events</Link></div>

@@ -66,6 +66,7 @@ Explore our live demo:
 1. Clone the repository:
    ```bash
    git clone https://github.com/yourusername/event-grid.git
+   git clone https://github.com/ryankiprop/event-grid.git
    cd event-grid/backend
    ```
 
@@ -73,6 +74,8 @@ Explore our live demo:
    ```bash
    python -m venv venv
    source venv/bin/activate  # On Windows: .\venv\Scripts\activate
+   pipenv install
+   pipenv shell
    ```
 
 3. Install dependencies:
@@ -87,11 +90,13 @@ Explore our live demo:
    ```
 
 5. Initialize the database:
+4. Initialize the database:
    ```bash
    flask db upgrade
    ```
 
 6. Run the development server:
+5. Run the development server:
    ```bash
    flask run --port=5000
    ```
@@ -177,4 +182,5 @@ This project was made possible thanks to these amazing open-source projects:
 - [M-Pesa API](https://developer.safaricom.co.ke/) - Mobile Payment Integration(incomplete)
 - [Cloudinary](https://cloudinary.com/) - Cloud-based image and video management
 - [PostgreSQL](https://www.postgresql.org/) - The World's Most Advanced Open Source Relational Database
+- [SQLAlchemy](https://www.sqlalchemy.org/) - The Database Toolkit for Python
 - [SQLAlchemy](https://www.sqlalchemy.org/) - The Database Toolkit for Python
